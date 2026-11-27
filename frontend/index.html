@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Management System - Masuk</title>
+  <link rel="stylesheet" href="style.css?v=4" />
+</head>
+<body>
+  <main class="auth-page">
+    <svg class="auth-bg auth-bg-tl" viewBox="0 0 300 300" aria-hidden="true">
+      <circle cx="0" cy="0" r="250" fill="#EDE3F5"/>
+      <circle cx="0" cy="0" r="290" fill="none" stroke="#B99AD9" stroke-opacity=".35" stroke-width="1.5"/>
+    </svg>
+    <svg class="auth-bg auth-bg-br" viewBox="0 0 600 600" aria-hidden="true">
+      <circle cx="600" cy="600" r="230" fill="#EDE3F5"/>
+      <circle cx="600" cy="600" r="330" fill="none" stroke="#B99AD9" stroke-opacity=".4" stroke-width="1.5"/>
+      <circle cx="600" cy="600" r="430" fill="none" stroke="#B99AD9" stroke-opacity=".25" stroke-width="1.5"/>
+      <circle cx="600" cy="600" r="530" fill="none" stroke="#B99AD9" stroke-opacity=".15" stroke-width="1.5"/>
+      <circle cx="435" cy="314" r="9" fill="#F2B8A0"/>
+    </svg>
+      <div class="auth-card">
+        <div class="brand-mark auth-brand"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Task Management System Punya Lia</span></div>
+
+        <h2 class="auth-title">Selamat datang kembali</h2>
+        <p class="auth-subtitle">Masuk atau buat akun baru untuk mulai mengelola tugasmu.</p>
+
+        <div class="tab-row">
+          <button id="tabLogin" class="tab-btn active" type="button" onclick="switchTab('login')">Masuk</button>
+          <button id="tabRegister" class="tab-btn" type="button" onclick="switchTab('register')">Daftar</button>
+        </div>
+
+        <div id="authAlert" class="alert" role="alert"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" required autocomplete="email" placeholder="nama@email.com" />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password" />
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Masuk ke workspace</button>
+        </form>
+
+        <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label for="regName">Nama lengkap</label>
+            <input id="regName" type="text" required minlength="2" maxlength="100" autocomplete="name" placeholder="Nama kamu" />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" required maxlength="150" autocomplete="email" placeholder="nama@email.com" />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input id="regPassword" type="password" required minlength="6" maxlength="100" autocomplete="new-password" placeholder="Minimal 6 karakter" />
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Buat akun</button>
+        </form>
+      </div>
+    </main>
+
+  <script>
+    const API_BASE = "http://localhost:8080/api/v1";
+
+    (async function initAuth() {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          window.location.href = "app.html";
+        } else {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+        }
+      } catch (_) {}
+    })();
+
+    function switchTab(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      showAlert("", "");
+    }
+
+    function showAlert(type, message) {
+      const el = document.getElementById("authAlert");
+      el.className = "alert";
+      el.textContent = "";
+      if (type && message) {
+        el.classList.add(type);
+        el.textContent = message;
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      showAlert("", "");
+
+      const payload = {
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPassword").value
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showAlert("error", data.error || data.message || "Login gagal");
+          return;
+        }
+
+        const token = data.token || (data.data && data.data.token);
+        const user = data.user || (data.data && data.data.user);
+
+        if (!token) {
+          showAlert("error", "Token tidak ditemukan pada respons server");
+          return;
+        }
+
+        localStorage.setItem("token", token);
+        if (user) {
+          localStorage.setItem("user", JSON.stringify(user));
+        }
+
+        window.location.href = "app.html";
+      } catch (err) {
+        showAlert("error", "Tidak dapat terhubung ke server backend");
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      showAlert("", "");
+
+      const payload = {
+        name: document.getElementById("regName").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        password: document.getElementById("regPassword").value
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showAlert("error", data.error || data.message || "Registrasi gagal");
+          return;
+        }
+
+        showAlert("success", "Registrasi berhasil! Silakan login.");
+        switchTab("login");
+        document.getElementById("loginEmail").value = payload.email;
+      } catch (err) {
+        showAlert("error", "Tidak dapat terhubung ke server backend");
+      }
+    }
+  </script>
+</body>
+</html>

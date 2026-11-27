@@ -1,0 +1,17 @@
+@'
+# Environment variables
+.env
+
+# Binary / build files
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/bin/
+/tmp/
+
+# IDE / OS
+.vscode/
+.DS_Store
+'@ | Set-Content -Path .gitignore -Encoding UTF8
